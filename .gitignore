@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.turbo/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+.playwright-mcp/
+coverage/
+.impeccable/review/
+.impeccable/questions/
+

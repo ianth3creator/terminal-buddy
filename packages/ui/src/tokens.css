@@ -1,0 +1,124 @@
+/* Terminal Buddy design tokens: light pastel soft 3D + glass (SCOPE.md §6).
+   Tailwind v4 reads @theme; plain CSS can use the same custom properties. */
+
+@theme {
+  --font-sans: "Geist Variable", "Geist", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+
+  /* Ground */
+  --color-lavender: #eee8ff;
+  --color-peach: #ffede4;
+  --color-mint: #e6f8f1;
+
+  /* Ink */
+  --color-ink: #1e1b2e;
+  --color-muted: #6b6880;
+
+  /* Terminal glass */
+  --color-plum: #2a2540;
+  --color-term-text: #f3f1fa;
+  --color-term-dim: #a8a2c4;
+  --color-term-ok: #7fddb8;
+  --color-term-warn: #f8cf7a;
+  --color-term-err: #ff98a8;
+
+  /* Run states: fill colour + an ink shade that passes 4.5:1 on white glass */
+  --color-running: #f5b83d;
+  --color-running-ink: #8a5a00;
+  --color-passed: #34c38f;
+  --color-passed-ink: #12704d;
+  --color-failed: #f2647a;
+  --color-failed-ink: #a3243a;
+  --color-idle: #b7b3c9;
+  --color-idle-ink: #55516a;
+
+  /* Soft 3D accents */
+  --color-lilac: #b8a6ff;
+  --color-sky: #9ed8ff;
+  --color-apricot: #ffc2a8;
+
+  --radius-chip: 16px;
+  --radius-panel: 22px;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  --glass-fill: rgba(255, 255, 255, 0.55);
+  --glass-fill-strong: rgba(255, 255, 255, 0.72);
+  --glass-edge: rgba(255, 255, 255, 0.85);
+  --glass-blur: 24px;
+  --glass-shadow: 0 20px 60px rgba(120, 100, 180, 0.18);
+  --term-fill: rgba(42, 37, 64, 0.88);
+  --term-shadow: 0 20px 50px rgba(42, 37, 64, 0.22);
+  --ground: linear-gradient(160deg, var(--color-lavender) 0%, var(--color-peach) 55%, var(--color-mint) 100%);
+}
+
+/* Base: the browser surfaces carry the palette too. */
+@layer base {
+  html {
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    background: var(--color-lavender);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+    background: transparent;
+    overscroll-behavior-y: none;
+  }
+  /* Fixed ground layer: background-attachment: fixed is unreliable on iOS. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--ground);
+    pointer-events: none;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--color-lilac) 55%, transparent);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-lilac) 70%, transparent) transparent;
+  }
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--font-mono);
+  }
+}
+
+@layer components {
+  .tb-glass {
+    background: var(--glass-fill);
+    border: 1px solid var(--glass-edge);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+    box-shadow: var(--glass-shadow);
+  }
+  .tb-term {
+    background: var(--term-fill);
+    color: var(--color-term-text);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    box-shadow: var(--term-shadow);
+  }
+  .tb-term ::selection {
+    background: color-mix(in srgb, var(--color-lilac) 45%, transparent);
+    color: #fff;
+  }
+  .tb-num {
+    font-variant-numeric: tabular-nums;
+  }
+}
