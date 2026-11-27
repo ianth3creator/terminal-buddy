@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.turbo/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+.claude/settings.local.json
+.playwright-mcp/
+coverage/
+.impeccable/review/
+.impeccable/questions/
+
+# Third-party Claude skills: restore with `npx skills experimental_install` (pinned in skills-lock.json)
+.claude/skills/

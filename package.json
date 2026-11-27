@@ -1,0 +1,17 @@
+{
+  "name": "terminal-buddy-monorepo",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Watch your laptop's terminal from your phone.",
+  "license": "MIT",
+  "packageManager": "pnpm@9.15.9",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "pnpm --filter @terminal-buddy/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}
