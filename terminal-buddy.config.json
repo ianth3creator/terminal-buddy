@@ -1,0 +1,8 @@
+{
+  "commands": {
+    "demo-pass": { "name": "Android build (demo)", "run": "node apps/agent/scripts/fake-build.mjs --seconds 40" },
+    "demo-fail": { "name": "Android build that fails (demo)", "run": "node apps/agent/scripts/fake-build.mjs --fail --seconds 30" },
+    "typecheck": { "name": "Typecheck", "run": "pnpm -r typecheck" },
+    "build": { "name": "Build phone app", "run": "pnpm --filter @terminal-buddy/web build" }
+  }
+}

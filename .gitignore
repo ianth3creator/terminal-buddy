@@ -14,3 +14,7 @@ coverage/
 
 # Third-party Claude skills: restore with `npx skills experimental_install` (pinned in skills-lock.json)
 .claude/skills/
+
+# npm package build output
+apps/agent/pkg/
+*.tgz

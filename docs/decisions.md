@@ -25,3 +25,10 @@ Short, dated entries. SCOPE.md §10 holds the original scoping decisions; new on
 - 27 Nov 2026 — Phase 1 traffic is plain (no TLS/encryption) on the local network; the token in the link is the only protection. Phase 2 adds end-to-end encryption and the relay.
 - 27 Nov 2026 — Agent runs from TypeScript via tsx for now; bundle to one JS file before the npm release (Phase 7).
 - 27 Nov 2026 — `tb run --tunnel` opens a Cloudflare quick tunnel (cloudflared, no account) and puts the https link in the QR code, so the phone works on any network. Added because an Android phone hosting the hotspot could not reach the laptop. Traffic is https to Cloudflare, but not end-to-end encrypted until Phase 2.
+- 30 Nov 2026 — Launch push: Phases 2 + 3 built the same night. npm name `terminal-buddy-cli` (bins: `terminal-buddy-cli`, `tb`), v0.1.0.
+- 30 Nov 2026 — Relay = Cloudflare Worker + SQLite-backed Durable Object per pairing room (WebSocket hibernation), also hosts the phone app. Self-host by deploying apps/relay and setting TB_RELAY.
+- 30 Nov 2026 — E2E: 32-byte pairing secret in the QR link fragment (#k=), HKDF → AES-256-GCM key + room id. Direction bound as AAD. Phone→laptop messages carry timestamp + nonce; >2 min old or repeated = dropped.
+- 30 Nov 2026 — Push: laptop sends Web Push itself (web-push, VAPID keys in ~/.terminal-buddy/state.json); relay not involved.
+- 30 Nov 2026 — Saved commands: terminal-buddy.config.json; the command typed with `tb run "<cmd>"` counts as saved for that session (the laptop chose it), so Re-run works. Phone can never send free text.
+- 30 Nov 2026 — Error explainer: 17 built-in rules (packages/explain) with tests. Gemini AI explanation moved to the roadmap.
+- 30 Nov 2026 — Tested: encrypted relay end to end on wrangler dev (pair, start saved command, failure + explanation, re-run), forged/unsaved/replayed/wrong-key messages rejected, npm tarball installs and runs on Windows with 0 vulnerabilities.

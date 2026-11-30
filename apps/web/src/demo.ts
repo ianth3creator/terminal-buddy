@@ -5,6 +5,8 @@ import type { LogLine, RunState } from "@terminal-buddy/ui";
 export type Run = {
   title: string;
   command: string;
+  /** Saved command this run came from: lets the phone offer Re-run. */
+  commandId?: string;
   laptop: string;
   state: RunState;
   seconds: number;

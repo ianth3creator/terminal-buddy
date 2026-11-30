@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import pty from "@lydell/node-pty";
-import { LineBuffer, readProgress, type RunEnd, type RunInfo, type RunSnapshot } from "@terminal-buddy/protocol";
+import { LineBuffer, readProgress, type RunEnd, type RunInfo, type RunSnapshot, type SavedCommand } from "@terminal-buddy/protocol";
 
 const BACKLOG_CHARS = 200_000;
 
@@ -18,20 +18,21 @@ export class Runner extends EventEmitter<RunnerEvents> {
   private proc: pty.IPty | null = null;
   private backlog = "";
   private progress: number | null = null;
-  private lines = new LineBuffer(50);
+  /** Parsed lines, kept for progress reading and the error explainer. */
+  readonly lines = new LineBuffer(400);
   private stopRequested = false;
   private end: RunSnapshot["end"];
 
-  constructor(
-    private readonly command: string,
-    private readonly cwd: string,
-    title?: string,
-  ) {
+  private readonly command: string;
+
+  constructor(saved: SavedCommand, private readonly cwd: string) {
     super();
+    this.command = saved.run;
     this.info = {
       id: randomUUID(),
-      title: title ?? path.basename(cwd),
-      command,
+      commandId: saved.id,
+      title: saved.name || path.basename(cwd),
+      command: saved.run,
       startedAt: Date.now(),
     };
   }
@@ -106,7 +107,7 @@ export class Runner extends EventEmitter<RunnerEvents> {
     return this.proc !== null;
   }
 
-  snapshot(): RunSnapshot {
-    return { ...this.info, backlog: this.backlog, progress: this.progress, end: this.end };
+  snapshot(end?: RunSnapshot["end"]): RunSnapshot {
+    return { ...this.info, backlog: this.backlog, progress: this.progress, end: end ?? this.end };
   }
 }
