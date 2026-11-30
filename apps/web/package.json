@@ -14,7 +14,8 @@
     "@fontsource-variable/jetbrains-mono": "^5.1.0",
     "@terminal-buddy/ui": "workspace:*",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "@terminal-buddy/protocol": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",

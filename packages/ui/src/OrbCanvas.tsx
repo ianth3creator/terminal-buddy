@@ -3,7 +3,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import { Color, type Group, type Mesh, type MeshPhysicalMaterial } from "three";
 import { PixelTime } from "./PixelTime";
-import { formatElapsed, stateColor, stateInk, type RunState } from "./types";
+import { formatElapsed, isFinished, stateColor, stateInk, type RunState } from "./types";
 
 const WHITE = new Color("#ffffff");
 
@@ -20,7 +20,7 @@ function Orb({ state, seconds, reduced, onReady }: OrbProps) {
   const prev = useRef(state);
 
   useEffect(() => {
-    const ended = prev.current === "running" && (state === "passed" || state === "failed");
+    const ended = prev.current === "running" && isFinished(state);
     if (ended && !reduced) spring.current = { x: 0.86, v: 0 };
     prev.current = state;
   }, [state, reduced]);

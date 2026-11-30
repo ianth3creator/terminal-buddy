@@ -14,8 +14,10 @@ import {
   StatusPill,
   TerminalPanel,
   formatElapsed,
+  isFinished,
 } from "@terminal-buddy/ui";
 import type { Run } from "../demo";
+import type { Connection } from "../live";
 
 function useDialSize(max = 280) {
   const [size, setSize] = useState(() => Math.min(max, Math.round(window.innerWidth * 0.7)));
@@ -28,14 +30,15 @@ function useDialSize(max = 280) {
 }
 
 function stats(run: Run): { value: string; label: string }[] {
+  const lines = String(run.totalLines ?? run.lines.length);
   switch (run.state) {
     case "running":
       return [
         { value: run.progress === null ? "—" : `${Math.round(run.progress * 100)}%`, label: "Progress" },
-        run.step
-          ? { value: `${run.step.index}/${run.step.total}`, label: run.step.name }
-          : { value: String(run.lines.length), label: "Lines" },
-        { value: run.etaSeconds ? `~${Math.ceil(run.etaSeconds / 60)}m` : "—", label: "Left (est.)" },
+        run.step ? { value: `${run.step.index}/${run.step.total}`, label: run.step.name } : { value: lines, label: "Lines" },
+        run.etaSeconds
+          ? { value: `~${Math.ceil(run.etaSeconds / 60)}m`, label: "Left (est.)" }
+          : { value: String(run.lines.filter((l) => l.tone === "warn").length), label: "Warnings" },
       ];
     case "failed":
       return [
@@ -49,28 +52,93 @@ function stats(run: Run): { value: string; label: string }[] {
         { value: String(run.exitCode ?? 0), label: "Exit code" },
         { value: String(run.warnings ?? 0), label: "Warnings" },
       ];
+    case "stopped":
+      return [
+        { value: formatElapsed(run.seconds), label: "Ran for" },
+        { value: lines, label: "Lines" },
+        { value: String(run.lines.filter((l) => l.tone === "err").length), label: "Error lines" },
+      ];
     default:
       return [];
   }
 }
 
-export function LiveRun({ run, demo = true, embedded = false }: { run: Run; demo?: boolean; embedded?: boolean }) {
+const connectionText: Record<Connection, string> = {
+  connecting: "connecting…",
+  connected: "connected",
+  reconnecting: "reconnecting…",
+  unreachable: "can't reach laptop",
+};
+
+/** Stop needs a second tap within 3 s, so a stray tap can't kill a long build. */
+function useConfirm(onConfirm?: () => void) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const id = window.setTimeout(() => setArmed(false), 3000);
+    return () => window.clearTimeout(id);
+  }, [armed]);
+  return {
+    armed,
+    press: () => {
+      if (!onConfirm) return;
+      if (armed) {
+        setArmed(false);
+        onConfirm();
+      } else setArmed(true);
+    },
+  };
+}
+
+export function LiveRun({
+  run,
+  demo = true,
+  embedded = false,
+  connection = "connected",
+  onStop,
+  canRerun = true,
+}: {
+  run: Run;
+  demo?: boolean;
+  embedded?: boolean;
+  connection?: Connection;
+  onStop?: () => void;
+  /** Re-run needs saved commands (Phase 3); live runs hide it until then. */
+  canRerun?: boolean;
+}) {
   const dial = useDialSize(embedded ? 248 : 280);
   const logRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
-  const last = run.lines.slice(-2);
-  const finished = run.state === "passed" || run.state === "failed";
+  const [stopSent, setStopSent] = useState(false);
+  const confirm = useConfirm(
+    onStop
+      ? () => {
+          setStopSent(true);
+          onStop();
+        }
+      : undefined,
+  );
+  useEffect(() => setStopSent(false), [run.state]);
+
+  const last = run.lines.filter((l) => l.text.trim() !== "").slice(-2);
+  const finished = isFinished(run.state);
+  const total = run.totalLines ?? run.lines.length;
 
   const copyError = async () => {
-    const text = run.lines.filter((l) => l.tone === "err" || !l.tone).map((l) => l.text).join("\n");
+    const errs = run.lines.filter((l) => l.tone === "err");
+    const text = (errs.length ? errs : run.lines.slice(-30)).map((l) => l.text).join("\n");
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     } catch {
-      /* clipboard blocked: leave the label as is */
+      /* clipboard blocked (needs https on some phones): leave the label as is */
     }
   };
+  const showLog = () => logRef.current?.scrollIntoView({ behavior: "smooth" });
+
+  const dot =
+    connection === "connected" ? "bg-passed" : connection === "unreachable" ? "bg-failed" : "bg-running animate-pulse";
 
   return (
     <div className={`relative mx-auto flex w-full max-w-[430px] flex-col ${embedded ? "" : "min-h-dvh"}`}>
@@ -78,12 +146,14 @@ export function LiveRun({ run, demo = true, embedded = false }: { run: Run; demo
         className="flex flex-1 flex-col px-5"
         style={{ paddingTop: embedded ? 28 : "max(20px, env(safe-area-inset-top))", paddingBottom: embedded ? 24 : 120 }}
       >
-        <header className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-[13.5px] text-muted">
-            <span className="h-2 w-2 rounded-full bg-passed" aria-hidden="true" />
-            <span>{run.laptop} · connected</span>
+        <header className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2 text-[13.5px] text-muted" aria-live="polite">
+            <span className={`h-2 w-2 flex-none rounded-full ${dot}`} aria-hidden="true" />
+            <span className="truncate">
+              {run.laptop} · {connectionText[connection]}
+            </span>
             {demo && (
-              <span className="rounded-full bg-white/60 px-2 py-0.5 text-[11.5px] font-medium text-muted">Demo data</span>
+              <span className="flex-none rounded-full bg-white/60 px-2 py-0.5 text-[11.5px] font-medium text-muted">Demo data</span>
             )}
           </div>
           <GlassPanel radius="chip" className="!rounded-[14px] p-0">
@@ -142,26 +212,41 @@ export function LiveRun({ run, demo = true, embedded = false }: { run: Run; demo
           </GlassPanel>
         )}
 
-        <TerminalPanel className="mt-3.5" label="Latest output" lines={last} />
+        <TerminalPanel
+          className="mt-3.5"
+          label="Latest output"
+          lines={last.length ? last : [{ text: "Waiting for output…", tone: "dim" }]}
+        />
 
         <div ref={logRef} className="mt-8 scroll-mt-6">
           <h2 className="mb-2.5 text-[16px] font-semibold tracking-[-0.01em]">Full log</h2>
-          <TerminalPanel lines={run.lines} label={`${run.lines.length} lines`} />
+          <TerminalPanel
+            lines={run.lines}
+            label={total > run.lines.length ? `Newest ${run.lines.length} of ${total} lines` : `${total} lines`}
+          />
         </div>
       </main>
 
       <div
+        hidden={run.state === "idle" && !canRerun}
         className={`${embedded ? "sticky" : "fixed"} inset-x-0 bottom-0 z-10 mx-auto w-full max-w-[430px] px-4`}
         style={{ paddingBottom: embedded ? 20 : "max(20px, env(safe-area-inset-bottom))" }}
       >
         <GlassPanel className="flex gap-2.5 p-2.5" style={{ background: "rgba(255,255,255,0.62)" }}>
           {run.state === "running" && (
             <>
-              <Button variant="glass" block icon={<IconLog size={18} />} onClick={() => logRef.current?.scrollIntoView({ behavior: "smooth" })}>
+              <Button variant="glass" block icon={<IconLog size={18} />} onClick={showLog}>
                 Full log
               </Button>
-              <Button variant="primary" block icon={<IconStop size={18} />}>
-                Stop run
+              <Button
+                variant={confirm.armed ? "danger" : "primary"}
+                block
+                icon={<IconStop size={18} />}
+                onClick={confirm.press}
+                disabled={stopSent || connection !== "connected"}
+                aria-live="polite"
+              >
+                {stopSent ? "Stopping…" : confirm.armed ? "Tap again to stop" : "Stop run"}
               </Button>
             </>
           )}
@@ -172,16 +257,24 @@ export function LiveRun({ run, demo = true, embedded = false }: { run: Run; demo
                   {copied ? "Copied" : "Copy error"}
                 </Button>
               ) : (
-                <Button variant="glass" block icon={<IconLog size={18} />} onClick={() => logRef.current?.scrollIntoView({ behavior: "smooth" })}>
+                <Button variant="glass" block icon={<IconLog size={18} />} onClick={showLog}>
                   Full log
                 </Button>
               )}
-              <Button variant="primary" block icon={<IconRerun size={18} />}>
-                Re-run
-              </Button>
+              {canRerun ? (
+                <Button variant="primary" block icon={<IconRerun size={18} />}>
+                  Re-run
+                </Button>
+              ) : (
+                run.state === "failed" && (
+                  <Button variant="glass" block icon={<IconLog size={18} />} onClick={showLog}>
+                    Full log
+                  </Button>
+                )
+              )}
             </>
           )}
-          {run.state === "idle" && (
+          {run.state === "idle" && canRerun && (
             <Button variant="primary" block icon={<IconLog size={18} />}>
               Saved commands
             </Button>
