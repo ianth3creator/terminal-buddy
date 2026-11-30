@@ -6,19 +6,24 @@
   "scripts": {
     "tb": "tsx src/cli.ts",
     "build": "tsc --noEmit",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "bundle": "node scripts/pack.mjs"
   },
   "dependencies": {
     "@lydell/node-pty": "^1.1.0",
     "@terminal-buddy/protocol": "workspace:*",
     "qrcode": "^1.5.4",
-    "ws": "^8.18.0"
+    "ws": "^8.18.0",
+    "web-push": "^3.6.7",
+    "@terminal-buddy/explain": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3",
     "@types/qrcode": "^1.5.5",
-    "@types/ws": "^8.5.13"
+    "@types/ws": "^8.5.13",
+    "@types/web-push": "^3.6.4",
+    "esbuild": "^0.25.0"
   }
 }

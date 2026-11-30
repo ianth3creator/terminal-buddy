@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { RunState } from "@terminal-buddy/ui";
 import { demoRuns, useTickingRun, type Run } from "./demo";
-import { readToken, useAgentRun } from "./live";
+import { readLink, useAgentRun, type Link } from "./live";
+import { pushOnThisPhone, pushSupported, registerServiceWorker, subscribePush } from "./push";
+import { CommandsSheet } from "./screens/CommandsSheet";
 import { LiveRun } from "./screens/LiveRun";
 import { StyleBoard } from "./StyleBoard";
 
@@ -16,27 +18,91 @@ function useHash() {
 }
 
 const states: RunState[] = ["running", "passed", "failed", "stopped", "idle"];
-const token = readToken();
+const link = readLink();
+registerServiceWorker();
 
 export function App() {
   const hash = useHash();
   if (hash.startsWith("#/board")) return <StyleBoard />;
   const demoParam = new URLSearchParams(window.location.search).get("state");
-  if (token && !demoParam) return <Live token={token} />;
+  if (link && !demoParam) return <Live link={link} />;
   if (import.meta.env.DEV || demoParam) return <DemoLive />;
   return <NotPaired />;
 }
 
-/** Live data from `tb run` on the laptop. */
-function Live({ token }: { token: string }) {
-  const { conn, run, laptop, stop } = useAgentRun(token);
-  const waiting: Run = {
-    ...demoRuns.idle,
-    laptop,
-    title: conn === "unreachable" ? "Can't reach your laptop" : "Connecting to your laptop",
-    command: conn === "unreachable" ? "Check the laptop is on the same Wi-Fi and tb is still running" : "",
-  };
-  return <LiveRun run={run ?? waiting} demo={false} connection={conn} onStop={stop} canRerun={false} />;
+/** Live data from `tb` on the laptop, over Wi-Fi or the encrypted relay. */
+function Live({ link }: { link: Link }) {
+  const live = useAgentRun(link);
+  const { conn, run, laptop, commands, push, notice, clearNotice, stop, start, send } = live;
+  const [sheet, setSheet] = useState(false);
+  const [pushOn, setPushOn] = useState(pushOnThisPhone);
+
+  const waiting: Run = useMemo(
+    () => ({
+      ...demoRuns.idle,
+      laptop,
+      title:
+        conn === "unreachable"
+          ? "Can't reach your laptop"
+          : conn === "laptop-offline"
+            ? "Your laptop is offline"
+            : conn === "connected"
+              ? "Ready when you are"
+              : "Connecting to your laptop",
+      command:
+        conn === "unreachable"
+          ? link.kind === "local"
+            ? "Check the laptop is on the same Wi-Fi and tb is still running."
+            : "Check your internet connection."
+          : conn === "laptop-offline"
+            ? "Run tb on your laptop. This screen updates by itself."
+            : conn === "connected"
+              ? commands.length
+                ? "Pick a saved command to start it on your laptop."
+                : "Start a run on your laptop with tb run."
+              : "",
+      lines: [{ text: conn === "connected" ? "No run yet." : "Not connected.", tone: "dim" }],
+    }),
+    [conn, laptop, commands.length],
+  );
+
+  const shown = run ?? waiting;
+  const canRerun = !!run?.commandId && commands.some((c) => c.id === run.commandId);
+
+  return (
+    <>
+      <LiveRun
+        run={shown}
+        demo={false}
+        connection={conn}
+        onStop={stop}
+        onRerun={canRerun ? () => start(run!.commandId!) : undefined}
+        onMenu={conn === "connected" ? () => setSheet(true) : undefined}
+        notice={notice}
+        onDismissNotice={clearNotice}
+      />
+      <CommandsSheet
+        open={sheet}
+        onClose={() => setSheet(false)}
+        commands={commands}
+        busy={shown.state === "running"}
+        onRun={start}
+        notify={
+          push
+            ? {
+                available: pushSupported(),
+                on: pushOn,
+                onEnable: async () => {
+                  const subscription = await subscribePush(push.vapidKey);
+                  send({ type: "push-subscribe", subscription });
+                  setPushOn(true);
+                },
+              }
+            : null
+        }
+      />
+    </>
+  );
 }
 
 /** Opened without a link from the laptop. */
@@ -46,13 +112,12 @@ function NotPaired() {
       run={{
         ...demoRuns.idle,
         laptop: "No laptop",
-        title: "Scan the QR code on your laptop",
-        command: 'Run tb run "npm run build" on your laptop, then scan the code it shows.',
-        lines: [{ text: "Not connected.", tone: "dim" }],
+        title: "Pair with your laptop",
+        command: "On your laptop run: npx terminal-buddy-cli run \"npm run build\" and scan the QR code it shows.",
+        lines: [{ text: "Not paired.", tone: "dim" }],
       }}
       demo={false}
       connection="unreachable"
-      canRerun={false}
     />
   );
 }

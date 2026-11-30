@@ -11,3 +11,7 @@ coverage/
 .impeccable/review/
 .impeccable/questions/
 
+
+# npm package build output
+apps/agent/pkg/
+*.tgz

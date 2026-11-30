@@ -1,0 +1,17 @@
+{
+  // Terminal Buddy relay: hosts the phone app and passes end-to-end encrypted messages
+  // between a laptop and its paired phones. It never sees keys or plain output.
+  "name": "terminal-buddy",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-11-01",
+  "assets": {
+    "directory": "../web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/r/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "observability": { "enabled": false }
+}

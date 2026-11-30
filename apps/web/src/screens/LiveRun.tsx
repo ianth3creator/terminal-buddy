@@ -68,6 +68,7 @@ const connectionText: Record<Connection, string> = {
   connected: "connected",
   reconnecting: "reconnecting…",
   unreachable: "can't reach laptop",
+  "laptop-offline": "laptop offline",
 };
 
 /** Stop needs a second tap within 3 s, so a stray tap can't kill a long build. */
@@ -96,16 +97,24 @@ export function LiveRun({
   embedded = false,
   connection = "connected",
   onStop,
-  canRerun = true,
+  onRerun,
+  onMenu,
+  notice,
+  onDismissNotice,
 }: {
   run: Run;
   demo?: boolean;
   embedded?: boolean;
   connection?: Connection;
   onStop?: () => void;
-  /** Re-run needs saved commands (Phase 3); live runs hide it until then. */
-  canRerun?: boolean;
+  /** Start this run's saved command again. Missing = no Re-run button. */
+  onRerun?: () => void;
+  /** Open the saved-commands sheet. */
+  onMenu?: () => void;
+  notice?: string | null;
+  onDismissNotice?: () => void;
 }) {
+  const canRerun = !!onRerun || demo;
   const dial = useDialSize(embedded ? 248 : 280);
   const logRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
@@ -138,7 +147,11 @@ export function LiveRun({
   const showLog = () => logRef.current?.scrollIntoView({ behavior: "smooth" });
 
   const dot =
-    connection === "connected" ? "bg-passed" : connection === "unreachable" ? "bg-failed" : "bg-running animate-pulse";
+    connection === "connected"
+      ? "bg-passed"
+      : connection === "unreachable" || connection === "laptop-offline"
+        ? "bg-idle"
+        : "bg-running animate-pulse";
 
   return (
     <div className={`relative mx-auto flex w-full max-w-[430px] flex-col ${embedded ? "" : "min-h-dvh"}`}>
@@ -157,11 +170,28 @@ export function LiveRun({
             )}
           </div>
           <GlassPanel radius="chip" className="!rounded-[14px] p-0">
-            <button type="button" aria-label="Menu" className="grid h-11 w-11 place-items-center rounded-[14px] text-ink">
+            <button
+              type="button"
+              aria-label="Saved commands and settings"
+              onClick={onMenu}
+              className="grid h-11 w-11 place-items-center rounded-[14px] text-ink"
+            >
               <IconMenu />
             </button>
           </GlassPanel>
         </header>
+
+        {notice && (
+          <div role="alert" className="mt-4 flex items-start gap-2 rounded-[14px] bg-[rgba(255,240,242,0.85)] px-3.5 py-2.5 text-[14px] text-failed-ink">
+            <IconAlert size={18} className="mt-0.5 flex-none" />
+            <span className="flex-1">{notice}</span>
+            {onDismissNotice && (
+              <button type="button" onClick={onDismissNotice} className="-my-1 px-1 font-medium underline underline-offset-2">
+                OK
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="mt-5">
           <h1 className="text-balance text-[24px] font-semibold leading-tight tracking-[-0.02em]">{run.title}</h1>
@@ -228,7 +258,7 @@ export function LiveRun({
       </main>
 
       <div
-        hidden={run.state === "idle" && !canRerun}
+        hidden={run.state === "idle" && !onMenu && !demo}
         className={`${embedded ? "sticky" : "fixed"} inset-x-0 bottom-0 z-10 mx-auto w-full max-w-[430px] px-4`}
         style={{ paddingBottom: embedded ? 20 : "max(20px, env(safe-area-inset-bottom))" }}
       >
@@ -262,7 +292,7 @@ export function LiveRun({
                 </Button>
               )}
               {canRerun ? (
-                <Button variant="primary" block icon={<IconRerun size={18} />}>
+                <Button variant="primary" block icon={<IconRerun size={18} />} onClick={onRerun} disabled={connection !== "connected"}>
                   Re-run
                 </Button>
               ) : (
@@ -274,8 +304,8 @@ export function LiveRun({
               )}
             </>
           )}
-          {run.state === "idle" && canRerun && (
-            <Button variant="primary" block icon={<IconLog size={18} />}>
+          {run.state === "idle" && onMenu && (
+            <Button variant="primary" block icon={<IconLog size={18} />} onClick={onMenu}>
               Saved commands
             </Button>
           )}
