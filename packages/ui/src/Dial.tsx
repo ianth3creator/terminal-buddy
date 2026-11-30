@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { stateColor, type RunState } from "./types";
+import { isFinished, stateColor, type RunState } from "./types";
 
 /**
  * Progress ring around the status orb.
@@ -22,7 +22,7 @@ export function Dial({
 }) {
   const stroke = 10;
   const r = (size - stroke) / 2 - 2;
-  const finished = state === "passed" || state === "failed";
+  const finished = isFinished(state);
   const value = finished ? 1 : state === "idle" ? 0 : progress;
   const indeterminate = state === "running" && value === null;
 

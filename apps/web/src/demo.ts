@@ -15,6 +15,8 @@ export type Run = {
   exitCode?: number;
   warnings?: number;
   lines: LogLine[];
+  /** Total lines in the run when `lines` holds only the newest ones. */
+  totalLines?: number;
   explanation?: { title: string; body: string; fix: string; fixCommand?: string; source: string };
 };
 
@@ -86,6 +88,13 @@ export const demoRuns: Record<RunState, Run> = {
     exitCode: 0,
     warnings: 1,
     lines: passedLines,
+  },
+  stopped: {
+    ...base,
+    state: "stopped",
+    seconds: 312,
+    progress: null,
+    lines: [...runningLines, { text: "^C", tone: "dim" }, { text: "Stopped from your phone.", tone: "dim" }],
   },
   idle: {
     ...base,

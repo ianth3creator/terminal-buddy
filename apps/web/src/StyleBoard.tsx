@@ -50,8 +50,8 @@ const swatches: { group: string; items: { name: string; hex: string; dark?: bool
   },
 ];
 
-const states: RunState[] = ["running", "passed", "failed", "idle"];
-const stateNames: Record<RunState, string> = { running: "Running", passed: "Passed", failed: "Failed", idle: "Idle" };
+const states: RunState[] = ["running", "passed", "failed", "stopped", "idle"];
+const stateNames: Record<RunState, string> = { running: "Running", passed: "Passed", failed: "Failed", stopped: "Stopped", idle: "Idle" };
 
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (

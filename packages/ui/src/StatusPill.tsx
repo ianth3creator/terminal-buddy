@@ -1,10 +1,11 @@
-import { IconCheck, IconCross, IconPause, IconPulse } from "./icons";
+import { IconCheck, IconCross, IconPause, IconPulse, IconStop } from "./icons";
 import { formatElapsed, stateLabel, type RunState } from "./types";
 
 const ink: Record<RunState, string> = {
   running: "text-running-ink",
   passed: "text-passed-ink",
   failed: "text-failed-ink",
+  stopped: "text-[#4a3a8f]",
   idle: "text-idle-ink",
 };
 
@@ -12,6 +13,7 @@ const icon: Record<RunState, typeof IconCheck> = {
   running: IconPulse,
   passed: IconCheck,
   failed: IconCross,
+  stopped: IconStop,
   idle: IconPause,
 };
 
