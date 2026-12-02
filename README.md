@@ -57,6 +57,16 @@ npx terminal-buddy-cli        # waits; start any saved command from your phone
 
 Your phone can start **only** these. There is no way to type into your terminal from the phone, by design.
 
+### Desktop widget
+
+```bash
+npx terminal-buddy-cli widget   # or: npx terminal-buddy-widget
+```
+
+A small glass window that floats above your other windows and shows whatever `tb` is running on this laptop: status, time, progress, the last line, and Stop / Re-run. On Windows 11 it uses real acrylic glass. Drag it anywhere; it remembers where you put it. (It's a separate download, about 90 MB, the first time.)
+
+<p align="center"><img src="docs/screenshots/widget.png" width="380" alt="The desktop widget showing a failed build with Re-run"></p>
+
 Install it globally to get the short `tb` command: `npm i -g terminal-buddy-cli`, then `tb run "npm test"`.
 
 ### Options
@@ -68,6 +78,7 @@ Install it globally to get the short `tb` command: `npm i -g terminal-buddy-cli`
 | `tb` | Wait for your phone to start a saved command |
 | `tb init` | Create `terminal-buddy.config.json` |
 | `tb pair` / `tb pair --reset` | Show the pairing QR again / pair from scratch |
+| `tb widget` | Open the floating desktop widget |
 | `--local` | Same Wi-Fi only, don't use the relay |
 | `--tunnel` | Wi-Fi link through a temporary Cloudflare tunnel (needs `cloudflared`) |
 | `--cwd <dir>`, `--port <n>`, `--title <t>` | Folder, local port, name on the phone |
@@ -94,7 +105,7 @@ Cloudflare Worker relay (one Durable Object room per pairing, sees ciphertext on
 phone: Terminal Buddy web app  ·  push notifications are sent by the laptop
 ```
 
-Monorepo (pnpm): `apps/agent` (CLI), `apps/web` (phone app, React + Three.js), `apps/relay` (Cloudflare Worker), `packages/protocol` (messages + encryption), `packages/explain` (error rules), `packages/ui` (design system).
+Monorepo (pnpm): `apps/agent` (CLI), `apps/web` (phone app + widget page, React + Three.js), `apps/desktop` (Electron widget), `apps/relay` (Cloudflare Worker), `packages/protocol` (messages + encryption), `packages/explain` (error rules), `packages/ui` (design system).
 
 ## Self-hosting the relay
 
@@ -113,7 +124,8 @@ TB_RELAY=https://terminal-buddy.<you>.workers.dev npx terminal-buddy-cli run "np
 - [x] Built-in error explanations, saved commands, re-run
 - [ ] Optional AI explanations with your own free Gemini key
 - [ ] Run history (last 20 runs)
-- [ ] Desktop floating widget (Tauri) and Windows Widgets Board card
+- [x] Desktop floating widget (Electron, Windows 11 acrylic glass)
+- [ ] Windows Widgets Board card
 - [ ] "Claude Code / Cursor finished or needs you" alerts
 - [ ] Android and iOS home-screen widgets, iOS Live Activity
 

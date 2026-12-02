@@ -13,7 +13,8 @@ import {
 import type { Run } from "./demo";
 
 export type Connection = "connecting" | "connected" | "reconnecting" | "unreachable" | "laptop-offline";
-export type Link = { kind: "local"; token: string } | { kind: "relay"; secret: string };
+/** `base` (e.g. ws://127.0.0.1:4280) is for the desktop widget, which isn't served by the laptop's own server. */
+export type Link = { kind: "local"; token: string; base?: string } | { kind: "relay"; secret: string };
 
 const TOKEN_KEY = `tb:token:${location.host}`;
 const PAIR_KEY = "tb:pair";
@@ -164,7 +165,7 @@ export function useAgentRun(link: Link) {
       const proto = location.protocol === "https:" ? "wss" : "ws";
       const url =
         link.kind === "local"
-          ? `${proto}://${location.host}/ws?t=${encodeURIComponent(link.token)}`
+          ? `${link.base ?? `${proto}://${location.host}`}/ws?t=${encodeURIComponent(link.token)}`
           : `${proto}://${location.host}/r/${await roomId(link.secret)}?role=phone`;
       if (closed) return;
       const ws = new WebSocket(url);

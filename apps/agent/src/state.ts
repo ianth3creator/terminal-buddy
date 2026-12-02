@@ -35,3 +35,26 @@ export function saveState(state: State) {
 }
 
 export const STATE_FILE = FILE;
+
+/**
+ * The running tb session, for the desktop widget on this laptop: which local port to
+ * connect to and the token for it. Removed when tb exits. Never leaves the laptop.
+ */
+const SESSION_FILE = path.join(DIR, "session.json");
+
+export function writeSession(info: { port: number; token: string }) {
+  fs.mkdirSync(DIR, { recursive: true });
+  fs.writeFileSync(SESSION_FILE, JSON.stringify({ ...info, pid: process.pid, startedAt: Date.now() }), { mode: 0o600 });
+  const cleanup = () => {
+    try {
+      const cur = JSON.parse(fs.readFileSync(SESSION_FILE, "utf8")) as { pid?: number };
+      // Another tb may have started since; only remove our own entry.
+      if (cur.pid === process.pid) fs.unlinkSync(SESSION_FILE);
+    } catch {
+      /* already gone */
+    }
+  };
+  process.on("exit", cleanup);
+}
+
+export const SESSION_PATH = SESSION_FILE;

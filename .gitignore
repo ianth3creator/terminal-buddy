@@ -18,3 +18,4 @@ coverage/
 # npm package build output
 apps/agent/pkg/
 *.tgz
+apps/desktop/pkg/
