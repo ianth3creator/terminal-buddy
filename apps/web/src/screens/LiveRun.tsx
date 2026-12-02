@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Button,
   Dial,
@@ -102,6 +102,7 @@ export function LiveRun({
   notice,
   onDismissNotice,
   starting = false,
+  strip,
 }: {
   run: Run;
   demo?: boolean;
@@ -116,6 +117,8 @@ export function LiveRun({
   onDismissNotice?: () => void;
   /** A Run/Re-run was sent and the laptop hasn't answered yet. */
   starting?: boolean;
+  /** Open terminals, shown above the run when there are several. */
+  strip?: ReactNode;
 }) {
   const canRerun = !!onRerun || demo;
   const dial = useDialSize(embedded ? 248 : 280);
@@ -190,6 +193,8 @@ export function LiveRun({
             </button>
           </GlassPanel>
         </header>
+
+        {strip}
 
         {notice && (
           <div role="alert" className="mt-4 flex items-start gap-2 rounded-[14px] bg-[rgba(255,240,242,0.85)] px-3.5 py-2.5 text-[14px] text-failed-ink">

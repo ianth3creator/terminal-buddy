@@ -1,7 +1,7 @@
 import webpush from "web-push";
 import { formatDuration } from "./time.js";
 import type { Session } from "./session.js";
-import { saveState, type State } from "./state.js";
+import { loadState, saveState, type State } from "./state.js";
 import { DEFAULT_RELAY } from "./relay.js";
 
 /**
@@ -30,6 +30,7 @@ export function setupPush(session: Session, state: State) {
   refreshInfo();
 
   session.on("push-subscribe", (sub) => {
+    state.subscriptions = loadState().subscriptions;
     if (!state.subscriptions.some((s) => s.endpoint === sub.endpoint)) {
       state.subscriptions.push(sub);
       saveState(state);
@@ -49,6 +50,8 @@ export function setupPush(session: Session, state: State) {
 }
 
 async function notify(state: State, payload: { title: string; body: string; tag: string }) {
+  // Another tb on this laptop may have added or removed a phone since we started.
+  state.subscriptions = loadState().subscriptions;
   const data = JSON.stringify(payload);
   const dead: string[] = [];
   await Promise.all(

@@ -42,13 +42,24 @@ export const STATE_FILE = FILE;
  */
 const SESSION_FILE = path.join(DIR, "session.json");
 
-export function writeSession(info: { port: number; token: string }) {
-  fs.mkdirSync(DIR, { recursive: true });
-  fs.writeFileSync(SESSION_FILE, JSON.stringify({ ...info, pid: process.pid, startedAt: Date.now() }), { mode: 0o600 });
+const SESSIONS_DIR = path.join(DIR, "sessions");
+
+/** One file per open tb in ~/.terminal-buddy/sessions/, so the widget can show them all. */
+export function writeSession(info: { port: number; token: string; id: string; name: string }) {
+  fs.mkdirSync(SESSIONS_DIR, { recursive: true });
+  const data = JSON.stringify({ ...info, pid: process.pid, startedAt: Date.now() });
+  const mine = path.join(SESSIONS_DIR, `${process.pid}.json`);
+  fs.writeFileSync(mine, data, { mode: 0o600 });
+  // Older widget versions read a single session.json: keep it pointing at the newest tb.
+  fs.writeFileSync(SESSION_FILE, data, { mode: 0o600 });
   const cleanup = () => {
     try {
+      fs.unlinkSync(mine);
+    } catch {
+      /* already gone */
+    }
+    try {
       const cur = JSON.parse(fs.readFileSync(SESSION_FILE, "utf8")) as { pid?: number };
-      // Another tb may have started since; only remove our own entry.
       if (cur.pid === process.pid) fs.unlinkSync(SESSION_FILE);
     } catch {
       /* already gone */

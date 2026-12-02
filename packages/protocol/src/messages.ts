@@ -14,6 +14,17 @@ export type RunEnd = "passed" | "failed" | "stopped";
  */
 export type SavedCommand = { id: string; name: string; run: string };
 
+/** One open `tb` on the laptop. `name` is usually the project folder. */
+export type TerminalInfo = { id: string; name: string };
+
+/**
+ * Through the relay, every sealed frame is an envelope naming its terminal:
+ *  laptop → phone: { t: terminalId, m: ServerMessage }
+ *  phone → laptop: { t: terminalId, m: ClientMessage, ts, n }   (ts/n: replay protection)
+ */
+export type ToPhoneEnvelope = { t: string; m: ServerMessage };
+export type ToLaptopEnvelope = { t: string; m: ClientMessage; ts: number; n: string };
+
 export type Explanation = {
   title: string;
   body: string;
@@ -50,7 +61,17 @@ export type RunSnapshot = RunInfo & {
 /** Agent → phone */
 export type ServerMessage =
   /** `now` is the laptop clock, so the phone can correct for clock differences. */
-  | { type: "hello"; v: number; laptop: string; now: number; run: RunSnapshot | null; commands: SavedCommand[]; push?: { vapidKey: string; subscribed: boolean } }
+  | {
+      type: "hello";
+      v: number;
+      laptop: string;
+      now: number;
+      run: RunSnapshot | null;
+      commands: SavedCommand[];
+      push?: { vapidKey: string; subscribed: boolean };
+      /** Which tb this is. A laptop can have several tb terminals open at once. */
+      terminal?: TerminalInfo;
+    }
   | { type: "run-start"; run: RunInfo }
   | { type: "output"; runId: string; data: string }
   | { type: "progress"; runId: string; value: number | null }

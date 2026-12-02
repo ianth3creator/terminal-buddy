@@ -7,7 +7,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const app = path.resolve(here, "..");
 const root = path.resolve(app, "../..");
 const out = path.join(app, "pkg");
-const version = process.env.TB_VERSION || "0.1.0";
+const version = process.env.TB_VERSION || "0.1.1";
 const web = path.join(root, "apps/web/dist");
 if (!fs.existsSync(path.join(web, "widget.html"))) {
   console.error("Build the web app first: pnpm --filter @terminal-buddy/web build");

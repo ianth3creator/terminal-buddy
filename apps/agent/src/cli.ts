@@ -168,10 +168,18 @@ async function main() {
     process.exit(1);
   }
 
-  const session = new Session(os.hostname(), opts.cwd, commands, () => ({
-    cols: process.stdout.columns || 100,
-    rows: process.stdout.rows || 30,
-  }));
+  // Several tb can be open at once (one per project or terminal); each is its own "terminal".
+  const terminal = {
+    id: randomBytes(6).toString("base64url"),
+    name: opts.title ?? path.basename(opts.cwd),
+  };
+  const session = new Session(
+    os.hostname(),
+    opts.cwd,
+    commands,
+    () => ({ cols: process.stdout.columns || 100, rows: process.stdout.rows || 30 }),
+    terminal,
+  );
   // `tb save` in another terminal (or editing the file) updates the phone's menu live.
   watchCommands(opts.cwd, (next) => {
     session.setCommands(next);
@@ -200,7 +208,7 @@ async function main() {
     }
   }
 
-  writeSession({ port: opts.port, token });
+  writeSession({ port: opts.port, token, id: terminal.id, name: terminal.name });
   console.log("");
   console.log(bold("Terminal Buddy") + dim(firstCommandId ? ` · ${commands.find((c) => c.id === firstCommandId)!.run}` : " · waiting for your phone"));
   if (opts.port !== firstPort) console.log(dim(`Port ${firstPort} was busy (another tb still open?), using ${opts.port}.`));

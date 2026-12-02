@@ -7,6 +7,7 @@ import {
   type RunResult,
   type SavedCommand,
   type ServerMessage,
+  type TerminalInfo,
 } from "@terminal-buddy/protocol";
 import { Runner } from "./runner.js";
 
@@ -35,6 +36,8 @@ export class Session extends EventEmitter<SessionEvents> {
     readonly cwd: string,
     public commands: SavedCommand[],
     private readonly size: () => { cols: number; rows: number },
+    /** This tb among the laptop's open terminals. */
+    readonly terminal: TerminalInfo,
   ) {
     super();
   }
@@ -48,6 +51,7 @@ export class Session extends EventEmitter<SessionEvents> {
       run: this.runner ? this.runner.snapshot(this.result) : null,
       commands: this.commands,
       push: this.pushInfo,
+      terminal: this.terminal,
     };
   }
 

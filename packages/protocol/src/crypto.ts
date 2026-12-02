@@ -80,4 +80,9 @@ export class Box {
 }
 
 /** Plain control frames the relay itself sends (no secrets in them). */
-export type RelayControl = { relay: "phone-joined" | "laptop-online" | "laptop-offline"; phones?: number };
+export type RelayControl = {
+  relay: "phone-joined" | "laptop-online" | "laptop-offline" | "terminal-offline";
+  phones?: number;
+  /** For terminal-offline: which tb went away. */
+  tid?: string;
+};
