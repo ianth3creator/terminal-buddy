@@ -13,9 +13,11 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(data.title || "Terminal Buddy", {
       body: data.body || "",
       tag: data.tag || "tb",
-      renotify: true,
+      // "Running" updates replace each other quietly; the final pass/fail buzzes.
+      renotify: !data.silent,
+      silent: !!data.silent,
       icon: "/icon-192.png",
-      vibrate: [120, 60, 120],
+      ...(data.silent ? {} : { vibrate: [120, 60, 120] }),
     }),
   );
 });

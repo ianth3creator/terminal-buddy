@@ -39,17 +39,48 @@ export function setupPush(session: Session, state: State) {
     void notify(state, { title: "Notifications are on", body: "Your phone will buzz when a run finishes.", tag: "tb-test" });
   });
 
+  // While a run is going: one quiet notification, updated every 30 s with time, progress and
+  // the latest line. The end-of-run notification replaces it (same tag) and buzzes.
+  const LIVE_EVERY_MS = 30_000;
+  /** The last "running" push still being sent, per run: the final one waits for it so it lands last. */
+  const inflight = new WeakMap<object, Promise<void>>();
+  session.on("run-start", (runner) => {
+    let progress: number | null = null;
+    runner.on("progress", (p) => (progress = p));
+    const update = () => {
+      if (!runner.running) return;
+      const took = formatDuration(Date.now() - runner.info.startedAt);
+      const pct = progress !== null ? ` · ${Math.round(progress * 100)}%` : "";
+      const last = [...runner.lines.snapshot()].reverse().find((l) => l.text.trim())?.text.trim().slice(0, 80);
+      const sending = notify(state, {
+        title: `▶ ${runner.info.title} · running ${took}${pct}`,
+        body: last ?? runner.info.command,
+        tag: `tb-${runner.info.id}`,
+        silent: true,
+      });
+      inflight.set(runner, sending);
+    };
+    // A first update shortly after the start, so very quick runs don't flash a "running" notice.
+    const first = setTimeout(update, 5_000);
+    const timer = setInterval(update, LIVE_EVERY_MS);
+    runner.once("end", () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    });
+  });
+
   session.on("run-end", (runner, result) => {
     const took = formatDuration(result.endedAt - runner.info.startedAt);
     const title =
       result.status === "passed" ? `✓ ${runner.info.title} passed` : result.status === "failed" ? `✗ ${runner.info.title} failed` : `${runner.info.title} stopped`;
     const body =
       result.status === "failed" && result.explanation ? `${result.explanation.title} · ${took}` : `${runner.info.command} · ${took}`;
-    void notify(state, { title, body, tag: `tb-${runner.info.id}` });
+    const before = inflight.get(runner) ?? Promise.resolve();
+    void before.then(() => notify(state, { title, body, tag: `tb-${runner.info.id}` }));
   });
 }
 
-async function notify(state: State, payload: { title: string; body: string; tag: string }) {
+async function notify(state: State, payload: { title: string; body: string; tag: string; silent?: boolean }) {
   // Another tb on this laptop may have added or removed a phone since we started.
   state.subscriptions = loadState().subscriptions;
   const data = JSON.stringify(payload);
