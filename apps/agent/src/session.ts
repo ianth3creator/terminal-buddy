@@ -33,7 +33,7 @@ export class Session extends EventEmitter<SessionEvents> {
   constructor(
     readonly laptop: string,
     readonly cwd: string,
-    readonly commands: SavedCommand[],
+    public commands: SavedCommand[],
     private readonly size: () => { cols: number; rows: number },
   ) {
     super();
@@ -49,6 +49,13 @@ export class Session extends EventEmitter<SessionEvents> {
       commands: this.commands,
       push: this.pushInfo,
     };
+  }
+
+  /** Replace the saved commands (keeping the one typed with `tb run`) and tell the phones. */
+  setCommands(fromConfig: SavedCommand[]) {
+    const typed = this.commands.filter((c) => c.id === "typed");
+    this.commands = [...typed, ...fromConfig.filter((c) => c.id !== "typed")];
+    this.emit("message", { type: "commands", commands: this.commands });
   }
 
   get busy() {

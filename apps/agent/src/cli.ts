@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import QRCode from "qrcode";
 import type { SavedCommand } from "@terminal-buddy/protocol";
-import { CONFIG_FILE, initConfig, loadCommands } from "./config.js";
+import { CONFIG_FILE, initConfig, loadCommands, removeCommand, saveCommand, toId, watchCommands } from "./config.js";
 import { lanAddresses } from "./network.js";
 import { startServer } from "./server.js";
 import { Session } from "./session.js";
@@ -22,6 +22,9 @@ Usage
   tb run "<command>"   Run a command and watch it on your phone
   tb run <name>        Run a saved command from ${CONFIG_FILE}
   tb                   Wait for your phone to start a saved command
+  tb save <name> "<command>"  Save a command your phone can start (this folder)
+  tb list              Show this folder's saved commands
+  tb remove <name>     Delete a saved command
   tb init              Create ${CONFIG_FILE} from your package.json scripts
   tb pair              Show the pairing QR code again (--reset for a new pairing)
   tb widget            Open the floating desktop widget for the current run
@@ -38,7 +41,8 @@ Your phone can only start saved commands. It can never type into this terminal.
 `;
 
 type Opts = {
-  mode: "run" | "wait" | "init" | "pair" | "widget" | "help";
+  mode: "run" | "wait" | "init" | "pair" | "widget" | "save" | "list" | "remove" | "help";
+  args?: string[];
   command?: string;
   port: number;
   cwd: string;
@@ -74,6 +78,14 @@ function parseArgs(argv: string[]): Opts {
   if (rest[0] === "init") opts.mode = "init";
   else if (rest[0] === "pair") opts.mode = "pair";
   else if (rest[0] === "widget") opts.mode = "widget";
+  else if (rest[0] === "save" || rest[0] === "add") {
+    opts.mode = "save";
+    opts.args = rest.slice(1);
+  } else if (rest[0] === "list" || rest[0] === "ls") opts.mode = "list";
+  else if (rest[0] === "remove" || rest[0] === "rm") {
+    opts.mode = "remove";
+    opts.args = rest.slice(1);
+  }
   else if (rest[0] === "run") {
     if (rest.length < 2) opts.mode = "help";
     else {
@@ -111,6 +123,22 @@ async function main() {
     openWidget();
     return;
   }
+  if (opts.mode === "save") {
+    const [name, ...cmd] = opts.args ?? [];
+    console.log(name ? saveCommand(opts.cwd, name, cmd.join(" ")) : 'Usage: tb save <name> "<command>"   e.g. tb save build "npm run build"');
+    return;
+  }
+  if (opts.mode === "remove") {
+    console.log(opts.args?.[0] ? removeCommand(opts.cwd, opts.args[0]) : "Usage: tb remove <name>");
+    return;
+  }
+  if (opts.mode === "list") {
+    const { commands, error } = loadCommands(opts.cwd);
+    if (error) console.log(error);
+    else if (!commands.length) console.log('No saved commands in this folder yet. Add one with:\n  tb save build "npm run build"');
+    else for (const c of commands) console.log(`${bold(c.id.padEnd(16))} ${c.run}${c.name !== c.id ? dim(`  (${c.name})`) : ""}`);
+    return;
+  }
 
   const state = loadState();
   if (opts.mode === "pair") {
@@ -144,6 +172,11 @@ async function main() {
     cols: process.stdout.columns || 100,
     rows: process.stdout.rows || 30,
   }));
+  // `tb save` in another terminal (or editing the file) updates the phone's menu live.
+  watchCommands(opts.cwd, (next) => {
+    session.setCommands(next);
+    console.log(dim(`\n[Terminal Buddy] Saved commands updated: ${next.map((c) => c.id).join(", ") || "none"}`));
+  });
 
   // Push notifications: the laptop sends them itself when a run ends.
   setupPush(session, state);
@@ -232,6 +265,12 @@ async function main() {
     console.log(`\n${bold("Terminal Buddy")} · ${label}${code}`);
     if (result.explanation) console.log(`${bold(result.explanation.title)}\n${result.explanation.fix}${result.explanation.fixCommand ? `\n  ${result.explanation.fixCommand}` : ""}`);
     console.log(dim("Your phone shows the result and can re-run it. Press Ctrl+C to quit."));
+    const typed = session.runner?.info.commandId === "typed" ? session.runner.info.command : null;
+    if (typed && !loadCommands(opts.cwd).commands.some((c) => c.run === typed)) {
+      const word = typed.replace(/^(npx|npm run|pnpm( run)?|yarn|bun( run)?)\s+/, "").split(/\s+/)[0] ?? "";
+      const suggestion = toId(word) || "build";
+      console.log(dim(`Tip: let your phone start this any time:  tb save ${suggestion} "${typed.replace(/"/g, '\\"')}"`));
+    }
   });
   process.stdout.on("resize", () => session.runner?.resize(process.stdout.columns, process.stdout.rows));
 

@@ -56,3 +56,70 @@ export function initConfig(cwd: string): string {
   fs.writeFileSync(file, JSON.stringify({ commands }, null, 2) + "\n");
   return `Created ${CONFIG_FILE} with: ${Object.keys(commands).join(", ")}.\nYour phone can start only these commands. Edit the file to add or remove some.`;
 }
+
+type RawConfig = { commands?: Record<string, string | { run: string; name?: string }> } & Record<string, unknown>;
+
+function readRaw(file: string): RawConfig {
+  if (!fs.existsSync(file)) return { commands: {} };
+  return JSON.parse(fs.readFileSync(file, "utf8")) as RawConfig;
+}
+
+/** Turn "Android Build!" into "android-build" so it's easy to type and safe as an id. */
+export function toId(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+}
+
+/** `tb save <name> "<command>"`: add or replace a saved command in this folder's config. */
+export function saveCommand(cwd: string, name: string, run: string): string {
+  const id = toId(name);
+  if (!id) return 'Give the command a name made of letters or numbers, e.g. tb save build "npm run build"';
+  if (!run.trim()) return `What should "${id}" run? e.g. tb save ${id} "npm run build"`;
+  const file = path.join(cwd, CONFIG_FILE);
+  let raw: RawConfig;
+  try {
+    raw = readRaw(file);
+  } catch (err) {
+    return `${CONFIG_FILE} is not valid JSON, so I didn't change it: ${(err as Error).message}`;
+  }
+  raw.commands ??= {};
+  const existed = id in raw.commands;
+  raw.commands[id] = name.trim() === id ? run.trim() : { name: name.trim(), run: run.trim() };
+  fs.writeFileSync(file, JSON.stringify(raw, null, 2) + "\n");
+  return `${existed ? "Updated" : "Saved"} "${id}": ${run.trim()}\nYour phone can start it from the menu while tb is running in this folder.`;
+}
+
+/** `tb remove <name>` */
+export function removeCommand(cwd: string, name: string): string {
+  const file = path.join(cwd, CONFIG_FILE);
+  const id = toId(name);
+  let raw: RawConfig;
+  try {
+    raw = readRaw(file);
+  } catch (err) {
+    return `${CONFIG_FILE} is not valid JSON: ${(err as Error).message}`;
+  }
+  if (!raw.commands || !(id in raw.commands)) return `There's no saved command called "${id}". See them with: tb list`;
+  delete raw.commands[id];
+  fs.writeFileSync(file, JSON.stringify(raw, null, 2) + "\n");
+  return `Removed "${id}".`;
+}
+
+/** Calls back whenever this folder's saved commands change. */
+export function watchCommands(cwd: string, onChange: (commands: SavedCommand[]) => void) {
+  let last = JSON.stringify(loadCommands(cwd).commands);
+  // Polling works the same on every OS and survives editors that replace the file.
+  setInterval(() => {
+    const { commands, error } = loadCommands(cwd);
+    if (error) return;
+    const next = JSON.stringify(commands);
+    if (next !== last) {
+      last = next;
+      onChange(commands);
+    }
+  }, 1000).unref();
+}
