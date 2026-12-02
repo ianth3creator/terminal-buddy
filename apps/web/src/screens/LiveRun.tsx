@@ -101,6 +101,7 @@ export function LiveRun({
   onMenu,
   notice,
   onDismissNotice,
+  starting = false,
 }: {
   run: Run;
   demo?: boolean;
@@ -113,6 +114,8 @@ export function LiveRun({
   onMenu?: () => void;
   notice?: string | null;
   onDismissNotice?: () => void;
+  /** A Run/Re-run was sent and the laptop hasn't answered yet. */
+  starting?: boolean;
 }) {
   const canRerun = !!onRerun || demo;
   const dial = useDialSize(embedded ? 248 : 280);
@@ -128,6 +131,13 @@ export function LiveRun({
       : undefined,
   );
   useEffect(() => setStopSent(false), [run.state]);
+  // If a stop never gets an answer (lost connection), let the user try again.
+  useEffect(() => {
+    if (!stopSent) return;
+    const id = window.setTimeout(() => setStopSent(false), 8000);
+    return () => window.clearTimeout(id);
+  }, [stopSent]);
+  const offline = connection !== "connected";
 
   const last = run.lines.filter((l) => l.text.trim() !== "").slice(-2);
   const finished = isFinished(run.state);
@@ -273,10 +283,10 @@ export function LiveRun({
                 block
                 icon={<IconStop size={18} />}
                 onClick={confirm.press}
-                disabled={stopSent || connection !== "connected"}
+                disabled={stopSent || offline}
                 aria-live="polite"
               >
-                {stopSent ? "Stopping…" : confirm.armed ? "Tap again to stop" : "Stop run"}
+                {offline ? "Reconnecting…" : stopSent ? "Stopping…" : confirm.armed ? "Tap again to stop" : "Stop run"}
               </Button>
             </>
           )}
@@ -292,8 +302,8 @@ export function LiveRun({
                 </Button>
               )}
               {canRerun ? (
-                <Button variant="primary" block icon={<IconRerun size={18} />} onClick={onRerun} disabled={connection !== "connected"}>
-                  Re-run
+                <Button variant="primary" block icon={<IconRerun size={18} />} onClick={onRerun} disabled={offline || starting}>
+                  {offline ? "Reconnecting…" : starting ? "Starting…" : "Re-run"}
                 </Button>
               ) : (
                 run.state === "failed" && (

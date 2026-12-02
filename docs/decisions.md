@@ -32,3 +32,5 @@ Short, dated entries. SCOPE.md §10 holds the original scoping decisions; new on
 - 30 Nov 2026 — Saved commands: terminal-buddy.config.json; the command typed with `tb run "<cmd>"` counts as saved for that session (the laptop chose it), so Re-run works. Phone can never send free text.
 - 30 Nov 2026 — Error explainer: 17 built-in rules (packages/explain) with tests. Gemini AI explanation moved to the roadmap.
 - 30 Nov 2026 — Tested: encrypted relay end to end on wrangler dev (pair, start saved command, failure + explanation, re-run), forged/unsaved/replayed/wrong-key messages rejected, npm tarball installs and runs on Windows with 0 vulnerabilities.
+- 2 Dec 2026 — Relay deployed: https://terminal-buddy.terminal-buddy-relay.workers.dev (default TB_RELAY). Tested end to end over the internet.
+- 2 Dec 2026 — Button feedback after a real-phone test: Run/Re-run show "Starting…" instantly (8 s timeout → message), menu always opens (explains when offline), disabled buttons say "Reconnecting…", stuck "Stopping…" resets after 8 s, demo-mode buttons work.

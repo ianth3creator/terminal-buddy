@@ -33,7 +33,7 @@ export function App() {
 /** Live data from `tb` on the laptop, over Wi-Fi or the encrypted relay. */
 function Live({ link }: { link: Link }) {
   const live = useAgentRun(link);
-  const { conn, run, laptop, commands, push, notice, clearNotice, stop, start, send } = live;
+  const { conn, run, laptop, commands, push, notice, clearNotice, stop, start, send, starting } = live;
   const [sheet, setSheet] = useState(false);
   const [pushOn, setPushOn] = useState(pushOnThisPhone);
 
@@ -77,15 +77,17 @@ function Live({ link }: { link: Link }) {
         connection={conn}
         onStop={stop}
         onRerun={canRerun ? () => start(run!.commandId!) : undefined}
-        onMenu={conn === "connected" ? () => setSheet(true) : undefined}
+        onMenu={() => setSheet(true)}
         notice={notice}
         onDismissNotice={clearNotice}
+        starting={starting}
       />
       <CommandsSheet
         open={sheet}
         onClose={() => setSheet(false)}
         commands={commands}
-        busy={shown.state === "running"}
+        busy={shown.state === "running" || starting}
+        offline={conn !== "connected"}
         onRun={start}
         notify={
           push
@@ -122,10 +124,33 @@ function NotPaired() {
   );
 }
 
+const demoCommands = [
+  { id: "android", name: "Android release build", run: "eas build --platform android" },
+  { id: "test", name: "Tests", run: "npm test" },
+];
+
+/** Demo data with working buttons: ?state=failed etc. picks the starting state. */
 function DemoLive() {
-  // Demo data: ?state=failed etc. picks a state.
   const param = new URLSearchParams(window.location.search).get("state") as RunState | null;
-  const state = param && states.includes(param) ? param : "running";
+  const [state, setState] = useState<RunState>(param && states.includes(param) ? param : "running");
+  const [sheet, setSheet] = useState(false);
   const run = useTickingRun(demoRuns[state]);
-  return <LiveRun run={run} />;
+  return (
+    <>
+      <LiveRun
+        run={run}
+        onStop={() => window.setTimeout(() => setState("stopped"), 500)}
+        onRerun={() => setState("running")}
+        onMenu={() => setSheet(true)}
+      />
+      <CommandsSheet
+        open={sheet}
+        onClose={() => setSheet(false)}
+        commands={demoCommands}
+        busy={state === "running"}
+        onRun={() => setState("running")}
+        notify={null}
+      />
+    </>
+  );
 }
