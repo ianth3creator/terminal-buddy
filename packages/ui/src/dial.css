@@ -8,3 +8,15 @@
 @media (prefers-reduced-motion: reduce) {
   .tb-dial-sweep { animation: none; }
 }
+
+/* Thin bar for runs that don't report progress: a soft sweep. */
+@keyframes tb-widget-indeterminate {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+.tb-widget-indeterminate {
+  animation: tb-widget-indeterminate 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb-widget-indeterminate { animation: none; }
+}

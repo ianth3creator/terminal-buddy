@@ -7,6 +7,7 @@ const { pathToFileURL } = require("node:url");
 
 const HOME = process.env.TB_HOME || path.join(os.homedir(), ".terminal-buddy");
 const SESSION_FILE = path.join(HOME, "session.json");
+const SESSIONS_DIR = path.join(HOME, "sessions");
 const PLACE_FILE = path.join(HOME, "widget.json");
 const SIZE = { width: 380, height: 150 };
 
@@ -19,15 +20,43 @@ protocol.registerSchemesAsPrivileged([{ scheme: "tb", privileges: { standard: tr
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
-/** The running tb session, if its process is still alive. */
-function readSession() {
+function alive(pid) {
   try {
-    const s = JSON.parse(fs.readFileSync(SESSION_FILE, "utf8"));
-    process.kill(s.pid, 0); // throws if that tb is gone (e.g. its window was closed hard)
-    return { port: s.port, token: s.token };
+    process.kill(pid, 0); // throws if that tb is gone (e.g. its window was closed hard)
+    return true;
   } catch {
-    return null;
+    return false;
   }
+}
+
+/** Every open tb on this laptop (one file each in ~/.terminal-buddy/sessions/), oldest first. */
+function readSessions() {
+  let files = [];
+  try {
+    files = fs.readdirSync(SESSIONS_DIR).filter((f) => f.endsWith(".json"));
+  } catch {
+    /* no tb has run yet */
+  }
+  const out = [];
+  for (const f of files) {
+    try {
+      const s = JSON.parse(fs.readFileSync(path.join(SESSIONS_DIR, f), "utf8"));
+      if (alive(s.pid)) out.push({ port: s.port, token: s.token, id: s.id, name: s.name, startedAt: s.startedAt });
+      else fs.unlinkSync(path.join(SESSIONS_DIR, f)); // tidy up after a tb that was killed
+    } catch {
+      /* half-written file: skip this round */
+    }
+  }
+  // Older tb versions only write session.json.
+  if (!out.length) {
+    try {
+      const s = JSON.parse(fs.readFileSync(SESSION_FILE, "utf8"));
+      if (alive(s.pid)) out.push({ port: s.port, token: s.token });
+    } catch {
+      /* none */
+    }
+  }
+  return out.sort((a, b) => (a.startedAt ?? 0) - (b.startedAt ?? 0)).map(({ startedAt, ...s }) => s);
 }
 
 function savedPlace() {
@@ -113,14 +142,14 @@ app.whenReady().then(() => {
 
   createWindow();
 
-  // Tell the page whenever the tb session appears, changes or ends.
+  // Tell the page whenever a tb opens or closes.
   let last = "unset";
   const push = () => {
-    const s = readSession();
+    const s = readSessions();
     const key = JSON.stringify(s);
     if (key !== last && win) {
       last = key;
-      win.webContents.send("session", s);
+      win.webContents.send("sessions", s);
     }
   };
   ipcMain.on("ready", () => {
@@ -129,6 +158,16 @@ app.whenReady().then(() => {
   });
   setInterval(push, 1500);
   ipcMain.on("close", () => app.quit());
+  // The page asks for more height when several terminals are open; grow upward from the bottom edge.
+  ipcMain.on("resize", (_e, height) => {
+    if (!win || !Number.isFinite(height)) return;
+    const h = Math.max(SIZE.height, Math.min(420, Math.round(height)));
+    const b = win.getBounds();
+    if (b.height === h) return;
+    win.setResizable(true);
+    win.setBounds({ x: b.x, y: b.y + b.height - h, width: b.width, height: h });
+    win.setResizable(false);
+  });
 });
 
 app.on("second-instance", () => {

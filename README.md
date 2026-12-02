@@ -23,6 +23,7 @@ Scan the QR code once. That's it.
 - **Errors explained:** common npm, TypeScript, Gradle, Java, Expo/EAS, Python and test failures turned into a plain-English reason plus the command that fixes it.
 - **Run saved commands from anywhere:** save `npm run build` once on the laptop, start it from your phone in class.
 - **Stop a run from your phone:** two taps, so a stray tap can't kill a 20-minute build.
+- **Several terminals at once:** run `tb` in as many terminals or projects as you like. The phone shows them all as small cards; tap one to see it full size. It never jumps between them on its own.
 - **Desktop widget:** a small glass window that floats above your other windows.
 - **Private by design:** end-to-end encrypted. The phone can only start commands you saved on the laptop. It can never type into your terminal.
 
@@ -103,7 +104,8 @@ Saved commands live in `terminal-buddy.config.json` in your project:
 | **Re-run** | Start the same command again (when it's a saved command). |
 | **Copy error** | Copy the error lines to paste into a search or an AI chat. |
 | **Full log** | Jump to the whole log, in colour. |
-| **☰ menu** | Your saved commands (tap **Run**), how to add more, and notifications. |
+| **☰ menu** | The selected terminal's saved commands (tap **Run**), how to add more, and notifications. |
+| **Terminals** cards | With two or more `tb` open: one card per terminal (status, time, progress). Tap one to show it big. |
 | "What went wrong" | Appears on failure when a built-in rule recognises the error: the reason and the fix. |
 
 ## Desktop widget
@@ -112,7 +114,7 @@ Saved commands live in `terminal-buddy.config.json` in your project:
 tb widget            # or: npx terminal-buddy-widget
 ```
 
-A small glass window that floats above your other windows and shows whatever `tb` is running on this laptop: status, time, progress, the last line, plus Stop and Re-run. On Windows 11 it uses real acrylic glass. Drag it anywhere; it remembers where you put it. The first time, it downloads about 90 MB (it's built on Electron).
+A small glass window that floats above your other windows and shows whatever `tb` is running on this laptop: status, time, progress, the last line, plus Stop and Re-run. With several `tb` open, the others appear as compact rows underneath; click one to show it big. On Windows 11 it uses real acrylic glass. Drag it anywhere; it remembers where you put it. The first time, it downloads about 90 MB (it's built on Electron).
 
 <p align="center"><img src="docs/screenshots/widget.png" width="380" alt="The desktop widget showing a failed build with Re-run"></p>
 

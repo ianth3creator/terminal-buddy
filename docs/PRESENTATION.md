@@ -139,7 +139,14 @@ One object owns the saved commands and the current run, computes the explanation
 - Frameless, always on top, remembers its position. On Windows 11 22H2+ it uses the system **acrylic** material (real desktop blur).
 - Locked down: sandboxed renderer, context isolation, no Node in the page, no navigation, no new windows, and the page is served through a custom `tb://` protocol restricted to the widget folder.
 
-### 5.11 Other ways to connect
+### 5.11 Several terminals at once
+- Every `tb` is its own **terminal** with a random id and a name (the project folder or `--title`). All of a laptop's terminals share one pairing and one relay room; the relay tags each laptop socket with its terminal id, so terminals no longer replace each other.
+- Through the relay, every sealed frame is an envelope `{ t: terminalId, m: message }`. Phones send `{ t, m, ts, n }`; each `tb` ignores frames for other terminals.
+- **Phone:** with two or more terminals, a strip of small cards (status colour, name, time, progress) sits above the run. The user's pick sticks, and cards keep a fixed order, so the screen never jumps when another terminal starts or finishes. The ☰ menu shows the selected terminal's saved commands.
+- **Widget:** each `tb` writes `~/.terminal-buddy/sessions/<pid>.json`; the widget connects to all of them locally, shows the selected one big and the rest as compact rows, and grows upward to fit.
+- Backward compatible: phones understand bare messages from CLI 0.1.1, and the relay accepts laptops that send no terminal id.
+
+### 5.12 Other ways to connect
 - `--local`: Wi-Fi link to the laptop's own server, protected by a random token.
 - `--tunnel`: a temporary Cloudflare quick tunnel (`cloudflared`, no account) when the phone can't reach the laptop directly.
 
@@ -190,6 +197,7 @@ One object owns the saved commands and the current run, computes the explanation
 | **Real-phone feedback** | Buttons felt dead. | Re-run took about a second to visibly react; the menu did nothing while reconnecting; demo-mode buttons were inert. Fixed with instant "Starting…", an always-open menu that explains, and "Reconnecting…" labels. |
 | **4. Desktop widget** | Electron widget with Windows 11 acrylic, `tb widget`. | Switched from Tauri to Electron to avoid multi-GB installs on a hotspot. `tb widget` failed in folders with spaces (spawned through a shell); now launches Electron directly. |
 | **Save from the CLI** | `tb save / list / remove`, live menu updates, save tip after runs. | |
+| **Several terminals** | Terminal cards on the phone, compact rows on the widget, terminal ids in the relay. | With two `tb` open, they kept replacing each other in the relay, so the phone flipped between them. Fixed by giving each `tb` its own id and keeping cards in a fixed order. |
 
 ---
 
@@ -254,7 +262,7 @@ The relay URL baked into the CLI is in `apps/agent/src/relay.ts` (`DEFAULT_RELAY
 
 ### Known limitations and tech debt
 - `tb` must be open on the laptop; there's no background service yet.
-- One run at a time per `tb`.
+- One run at a time per `tb` (open another `tb` for parallel runs; the phone shows them all).
 - The laptop's computer name is shown on the phone.
 - Push not yet verified on a real phone.
 - No CI pipeline yet; tests are run by hand.

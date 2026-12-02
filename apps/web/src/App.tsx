@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { RunState } from "@terminal-buddy/ui";
 import { demoRuns, useTickingRun, type Run } from "./demo";
-import { readLink, useAgentRun, type Link } from "./live";
+import { readLink, useSelection, useTerminals, type Link, type TerminalView } from "./live";
+import { TerminalStrip } from "./screens/TerminalStrip";
 import { pushOnThisPhone, pushSupported, registerServiceWorker, subscribePush } from "./push";
 import { CommandsSheet } from "./screens/CommandsSheet";
 import { LiveRun } from "./screens/LiveRun";
@@ -30,12 +31,19 @@ export function App() {
   return <NotPaired />;
 }
 
-/** Live data from `tb` on the laptop, over Wi-Fi or the encrypted relay. */
+/** Live data from every `tb` on the laptop, over Wi-Fi or the encrypted relay. */
 function Live({ link }: { link: Link }) {
-  const live = useAgentRun(link);
-  const { conn, run, laptop, commands, push, notice, clearNotice, stop, start, send, starting } = live;
+  const links = useMemo(() => [link], [link]);
+  const { conn, terminals, stop, start, send, clearNotice } = useTerminals(links);
+  const [selectedId, select] = useSelection(terminals);
+  const current = terminals.find((t) => t.id === selectedId) ?? null;
   const [sheet, setSheet] = useState(false);
   const [pushOn, setPushOn] = useState(pushOnThisPhone);
+
+  const laptop = current?.laptop ?? terminals[0]?.laptop ?? "Your laptop";
+  const commands = current?.commands ?? [];
+  const run = current?.run ?? null;
+  const connected = conn === "connected" && !!current;
 
   const waiting: Run = useMemo(
     () => ({
@@ -46,7 +54,7 @@ function Live({ link }: { link: Link }) {
           ? "Can't reach your laptop"
           : conn === "laptop-offline"
             ? "Your laptop is offline"
-            : conn === "connected"
+            : connected
               ? "Ready when you are"
               : "Connecting to your laptop",
       command:
@@ -56,47 +64,50 @@ function Live({ link }: { link: Link }) {
             : "Check your internet connection."
           : conn === "laptop-offline"
             ? "Run tb on your laptop. This screen updates by itself."
-            : conn === "connected"
+            : connected
               ? commands.length
                 ? "Pick a saved command to start it on your laptop."
                 : "Start a run on your laptop with tb run."
               : "",
-      lines: [{ text: conn === "connected" ? "No run yet." : "Not connected.", tone: "dim" }],
+      lines: [{ text: connected ? "No run yet." : "Not connected.", tone: "dim" }],
     }),
-    [conn, laptop, commands.length],
+    [conn, connected, laptop, commands.length],
   );
 
   const shown = run ?? waiting;
-  const canRerun = !!run?.commandId && commands.some((c) => c.id === run.commandId);
+  const canRerun = !!current && !!run?.commandId && commands.some((c) => c.id === run.commandId);
+  const tid = current?.id ?? "";
 
   return (
     <>
       <LiveRun
         run={shown}
         demo={false}
-        connection={conn}
-        onStop={stop}
-        onRerun={canRerun ? () => start(run!.commandId!) : undefined}
+        connection={connected ? "connected" : conn === "connected" ? "connecting" : conn}
+        onStop={() => run && current?.run && stop(tid, currentRunId(current))}
+        onRerun={canRerun ? () => start(tid, run!.commandId!) : undefined}
         onMenu={() => setSheet(true)}
-        notice={notice}
-        onDismissNotice={clearNotice}
-        starting={starting}
+        notice={current?.notice ?? null}
+        onDismissNotice={() => clearNotice(tid)}
+        starting={current?.starting ?? false}
+        strip={<TerminalStrip terminals={terminals} selected={selectedId} onSelect={select} />}
       />
       <CommandsSheet
         open={sheet}
         onClose={() => setSheet(false)}
         commands={commands}
-        busy={shown.state === "running" || starting}
-        offline={conn !== "connected"}
-        onRun={start}
+        terminalName={terminals.length > 1 ? current?.name : undefined}
+        busy={shown.state === "running" || (current?.starting ?? false)}
+        offline={!connected}
+        onRun={(id) => start(tid, id)}
         notify={
-          push
+          current?.push
             ? {
                 available: pushSupported(),
                 on: pushOn,
                 onEnable: async () => {
-                  const subscription = await subscribePush(push.vapidKey);
-                  send({ type: "push-subscribe", subscription });
+                  const subscription = await subscribePush(current.push!.vapidKey);
+                  send(tid, { type: "push-subscribe", subscription });
                   setPushOn(true);
                 },
               }
@@ -153,4 +164,9 @@ function DemoLive() {
       />
     </>
   );
+}
+
+/** The id of the run a terminal is showing (needed to stop exactly that run). */
+function currentRunId(t: TerminalView): string {
+  return t.runId ?? "";
 }

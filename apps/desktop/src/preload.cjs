@@ -1,10 +1,11 @@
-// The only bridge between the widget page and Electron: session updates in, "close" out.
+// The only bridge between the widget page and Electron: sessions in; resize and close out.
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("tbWidget", {
-  onSession: (cb) => {
-    ipcRenderer.on("session", (_event, session) => cb(session));
+  onSessions: (cb) => {
+    ipcRenderer.on("sessions", (_event, sessions) => cb(sessions));
     ipcRenderer.send("ready");
   },
+  resize: (height) => ipcRenderer.send("resize", Number(height)),
   close: () => ipcRenderer.send("close"),
 });

@@ -14,6 +14,7 @@ export function CommandsSheet({
   onRun,
   notify,
   offline = false,
+  terminalName,
 }: {
   open: boolean;
   onClose: () => void;
@@ -23,6 +24,8 @@ export function CommandsSheet({
   notify: { available: boolean; on: boolean; onEnable: () => Promise<void> } | null;
   /** Not connected to the laptop right now: nothing can be started. */
   offline?: boolean;
+  /** Which tb terminal these commands belong to (its project folder). */
+  terminalName?: string;
 }) {
   const first = useRef<HTMLButtonElement>(null);
   const [notifyState, setNotifyState] = useState<"idle" | "working" | "error">("idle");
@@ -57,7 +60,9 @@ export function CommandsSheet({
         <GlassPanel tone="strong" className="max-h-[78dvh] overflow-y-auto p-4" style={{ background: "rgba(255,255,255,0.86)" }}>
           <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[#d9d4ea]" aria-hidden="true" />
           <div className="flex items-center justify-between">
-            <h2 className="text-[18px] font-semibold tracking-[-0.01em]">Saved commands</h2>
+            <h2 className="min-w-0 truncate text-[18px] font-semibold tracking-[-0.01em]">
+              Saved commands{terminalName ? <span className="font-normal text-muted"> · {terminalName}</span> : null}
+            </h2>
             <button
               ref={first}
               type="button"

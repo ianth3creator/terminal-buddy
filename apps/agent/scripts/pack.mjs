@@ -12,7 +12,7 @@ const agent = path.resolve(here, "..");
 const root = path.resolve(agent, "../..");
 const out = path.join(agent, "pkg");
 const agentPkg = JSON.parse(fs.readFileSync(path.join(agent, "package.json"), "utf8"));
-const version = process.env.TB_VERSION || "0.1.1";
+const version = process.env.TB_VERSION || "0.1.2";
 
 // Native or CommonJS-heavy deps stay as real dependencies.
 const external = ["@lydell/node-pty", "ws", "qrcode", "web-push"];

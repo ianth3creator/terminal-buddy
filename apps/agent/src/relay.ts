@@ -1,5 +1,5 @@
 import WebSocket from "ws";
-import { Box, isClientMessage, newSecret, roomId, type RelayControl } from "@terminal-buddy/protocol";
+import { Box, isClientMessage, newSecret, roomId, type RelayControl, type ToLaptopEnvelope, type ToPhoneEnvelope } from "@terminal-buddy/protocol";
 import type { Session } from "./session.js";
 import { saveState, type State } from "./state.js";
 
@@ -30,7 +30,8 @@ export async function startRelay(session: Session, state: State): Promise<RelayS
   const { relay, secret } = state.pairing!;
   const box = await Box.fromSecret(secret);
   const room = await roomId(secret);
-  const wsUrl = `${relay.replace(/^http/, "ws")}/r/${room}?role=laptop`;
+  const tid = session.terminal.id;
+  const wsUrl = `${relay.replace(/^http/, "ws")}/r/${room}?role=laptop&tid=${encodeURIComponent(tid)}`;
 
   let ws: WebSocket | null = null;
   let attempt = 0;
@@ -38,7 +39,8 @@ export async function startRelay(session: Session, state: State): Promise<RelayS
 
   const send = async (msg: unknown) => {
     if (ws?.readyState !== WebSocket.OPEN) return;
-    const sealed = await box.seal(msg, "to-phone");
+    const envelope: ToPhoneEnvelope = { t: tid, m: msg as ToPhoneEnvelope["m"] };
+    const sealed = await box.seal(envelope, "to-phone");
     ws.send(sealed);
   };
 
@@ -67,8 +69,10 @@ export async function startRelay(session: Session, state: State): Promise<RelayS
           }
           return;
         }
-        const env = await box.open<{ m: unknown; ts: number; n: string }>(text, "to-laptop");
+        const env = await box.open<ToLaptopEnvelope>(text, "to-laptop");
         if (!env || typeof env.ts !== "number" || typeof env.n !== "string") return;
+        // Every tb of this laptop hears every phone frame; act only on our own.
+        if (env.t !== tid) return;
         // Drop stale or replayed commands (the relay could try to resend an old "run").
         if (Math.abs(Date.now() - env.ts) > 120_000 || seen.has(env.n)) return;
         seen.add(env.n);
