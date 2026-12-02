@@ -4,7 +4,7 @@ import type { Session } from "./session.js";
 import { saveState, type State } from "./state.js";
 
 /** The hosted relay. Override with TB_RELAY=https://your-relay.example (self-hosting). */
-export const DEFAULT_RELAY = process.env.TB_RELAY || "https://terminal-buddy.ianth3creator.workers.dev";
+export const DEFAULT_RELAY = process.env.TB_RELAY || "https://terminal-buddy.terminal-buddy-relay.workers.dev";
 
 /** Phone link with the pairing secret in the #fragment, which browsers never send to servers. */
 export function pairLink(state: State, opts: { reset?: boolean } = {}): string {

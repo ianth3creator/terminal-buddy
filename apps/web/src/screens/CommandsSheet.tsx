@@ -13,6 +13,7 @@ export function CommandsSheet({
   busy,
   onRun,
   notify,
+  offline = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -20,6 +21,8 @@ export function CommandsSheet({
   busy: boolean;
   onRun: (id: string) => void;
   notify: { available: boolean; on: boolean; onEnable: () => Promise<void> } | null;
+  /** Not connected to the laptop right now: nothing can be started. */
+  offline?: boolean;
 }) {
   const first = useRef<HTMLButtonElement>(null);
   const [notifyState, setNotifyState] = useState<"idle" | "working" | "error">("idle");
@@ -85,7 +88,7 @@ export function CommandsSheet({
                   variant="primary"
                   className="!h-11 !px-3.5 !text-[14.5px]"
                   icon={<IconRerun size={16} />}
-                  disabled={busy}
+                  disabled={busy || offline}
                   onClick={() => {
                     onRun(c.id);
                     onClose();
@@ -96,7 +99,11 @@ export function CommandsSheet({
               </li>
             ))}
           </ul>
-          {busy && <p className="mt-2 text-[13px] text-muted">A run is going. Stop it to start another.</p>}
+          {offline ? (
+            <p className="mt-2 text-[13px] text-muted">Not connected to your laptop right now. This reconnects by itself.</p>
+          ) : (
+            busy && <p className="mt-2 text-[13px] text-muted">A run is going. Stop it to start another.</p>
+          )}
 
           {notify && (
             <div className="mt-4 flex items-center gap-3 rounded-[14px] bg-white/70 p-3">

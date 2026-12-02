@@ -85,6 +85,8 @@ const MAX_LINES_SHOWN = 400;
 /** Connects to the laptop (Wi-Fi or relay) and turns its stream into what the screen draws. */
 export function useAgentRun(link: Link) {
   const [conn, setConn] = useState<Connection>("connecting");
+  /** A Run/Re-run is on its way to the laptop: show it straight away, not after the round trip. */
+  const [starting, setStarting] = useState(false);
   const [state, setState] = useState<LiveState>({
     laptop: "Your laptop",
     run: null,
@@ -136,6 +138,7 @@ export function useAgentRun(link: Link) {
           break;
         case "run-start":
           buffer.current = new LineBuffer(2000);
+          setStarting(false);
           setState((s) => ({ ...s, run: msg.run, progress: null, end: null, notice: null }));
           break;
         case "output":
@@ -150,6 +153,7 @@ export function useAgentRun(link: Link) {
           break;
         }
         case "notice":
+          setStarting(false);
           setState((s) => ({ ...s, notice: msg.text }));
           break;
       }
@@ -240,7 +244,21 @@ export function useAgentRun(link: Link) {
 
   const send = useCallback((m: ClientMessage) => sendRef.current(m), []);
   const stop = useCallback(() => state.run && send({ type: "stop", runId: state.run.id }), [send, state.run]);
-  const start = useCallback((commandId: string) => send({ type: "run", commandId }), [send]);
+  const start = useCallback(
+    (commandId: string) => {
+      setStarting(true);
+      send({ type: "run", commandId });
+    },
+    [send],
+  );
+  useEffect(() => {
+    if (!starting) return;
+    const id = window.setTimeout(() => {
+      setStarting(false);
+      setState((s) => ({ ...s, notice: "Your laptop didn't answer. Check that tb is still running there, then try again." }));
+    }, 8000);
+    return () => window.clearTimeout(id);
+  }, [starting]);
   const clearNotice = useCallback(() => setState((s) => ({ ...s, notice: null })), []);
 
   let run: Run | null = null;
@@ -266,6 +284,7 @@ export function useAgentRun(link: Link) {
   return {
     conn,
     run,
+    starting,
     laptop: state.laptop,
     commands: state.commands,
     push: state.push,
