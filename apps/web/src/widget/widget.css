@@ -1,0 +1,41 @@
+/* The widget window is see-through: the desktop (or Windows acrylic) shows behind the card. */
+html.tb-widget,
+html.tb-widget body {
+  background: transparent;
+  height: 100%;
+  overflow: hidden;
+  min-height: 0;
+}
+html.tb-widget body::before {
+  display: none;
+}
+html.tb-widget #root {
+  height: 100%;
+  padding: 0;
+}
+.tb-widget-card {
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: linear-gradient(160deg, rgba(238, 232, 255, 0.9), rgba(255, 237, 228, 0.88) 60%, rgba(230, 248, 241, 0.9));
+  user-select: none;
+}
+/* With Windows acrylic the system blurs the desktop; keep the card lighter so the frost shows. */
+html[data-glass="acrylic"] .tb-widget-card {
+  background: linear-gradient(160deg, rgba(238, 232, 255, 0.8), rgba(255, 237, 228, 0.76) 60%, rgba(230, 248, 241, 0.8));
+  border-color: transparent;
+}
+.tb-drag {
+  -webkit-app-region: drag;
+}
+.tb-no-drag {
+  -webkit-app-region: no-drag;
+}
+@keyframes tb-widget-indeterminate {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+.tb-widget-indeterminate {
+  animation: tb-widget-indeterminate 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb-widget-indeterminate { animation: none; }
+}

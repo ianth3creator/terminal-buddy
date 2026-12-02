@@ -12,7 +12,9 @@ import { Session } from "./session.js";
 import { CLOUDFLARED_INSTALL, findCloudflared, openQuickTunnel } from "./tunnel.js";
 import { startRelay } from "./relay.js";
 import { setupPush } from "./push.js";
-import { loadState } from "./state.js";
+import { loadState, writeSession } from "./state.js";
+import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
 
 const HELP = `Terminal Buddy: watch this terminal from your phone.
 
@@ -22,6 +24,7 @@ Usage
   tb                   Wait for your phone to start a saved command
   tb init              Create ${CONFIG_FILE} from your package.json scripts
   tb pair              Show the pairing QR code again (--reset for a new pairing)
+  tb widget            Open the floating desktop widget for the current run
 
 Options
   --local        Wi-Fi only: don't use the Cloudflare relay
@@ -35,7 +38,7 @@ Your phone can only start saved commands. It can never type into this terminal.
 `;
 
 type Opts = {
-  mode: "run" | "wait" | "init" | "pair" | "help";
+  mode: "run" | "wait" | "init" | "pair" | "widget" | "help";
   command?: string;
   port: number;
   cwd: string;
@@ -70,6 +73,7 @@ function parseArgs(argv: string[]): Opts {
   if (opts.mode === "help") return opts;
   if (rest[0] === "init") opts.mode = "init";
   else if (rest[0] === "pair") opts.mode = "pair";
+  else if (rest[0] === "widget") opts.mode = "widget";
   else if (rest[0] === "run") {
     if (rest.length < 2) opts.mode = "help";
     else {
@@ -101,6 +105,10 @@ async function main() {
   }
   if (opts.mode === "init") {
     console.log(initConfig(opts.cwd));
+    return;
+  }
+  if (opts.mode === "widget") {
+    openWidget();
     return;
   }
 
@@ -159,6 +167,7 @@ async function main() {
     }
   }
 
+  writeSession({ port: opts.port, token });
   console.log("");
   console.log(bold("Terminal Buddy") + dim(firstCommandId ? ` · ${commands.find((c) => c.id === firstCommandId)!.run}` : " · waiting for your phone"));
   if (opts.port !== firstPort) console.log(dim(`Port ${firstPort} was busy (another tb still open?), using ${opts.port}.`));
@@ -247,6 +256,29 @@ async function main() {
     if (busy) session.runner?.stop();
     setTimeout(() => process.exit(0), busy ? 1500 : 0);
   });
+}
+
+/**
+ * The widget is a separate package (it bundles Electron, ~90 MB), fetched on first use.
+ * From the repo, the local apps/desktop is used instead.
+ */
+function openWidget() {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const local = path.resolve(here, "../../desktop");
+  const fromRepo = fs.existsSync(path.join(local, "src/main.cjs")) && fs.existsSync(path.join(local, "node_modules/electron"));
+  const isWin = process.platform === "win32";
+  let child;
+  if (fromRepo) {
+    // Start Electron's binary directly: no shell, so folders with spaces in their names work.
+    const electronBin = createRequire(path.join(local, "package.json"))("electron") as unknown as string;
+    child = spawn(electronBin, [local], { detached: true, stdio: "ignore" });
+  } else {
+    // npx is a .cmd on Windows, which needs a shell; these arguments contain no spaces.
+    child = spawn(isWin ? "npx.cmd" : "npx", ["-y", "terminal-buddy-widget@latest"], { detached: true, stdio: "ignore", shell: isWin });
+  }
+  child.unref();
+  console.log(fromRepo ? "Opening the widget…" : "Opening the widget (the first time downloads it, about 90 MB)…");
+  console.log(dim("It shows whatever tb is running on this laptop. Start a run with: tb run \"npm run build\""));
 }
 
 main().catch((err) => {
