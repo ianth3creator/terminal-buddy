@@ -69,7 +69,8 @@ export function CommandsSheet({
             </button>
           </div>
           <p className="mt-0.5 text-[13.5px] leading-snug text-muted">
-            Your phone can start only these. They're set in terminal-buddy.config.json on the laptop.
+            Your phone can start only these, on your laptop. Keep <code className="font-mono text-ink">tb</code> running in the
+            project folder there.
           </p>
 
           <ul className="mt-3 space-y-2">
@@ -99,6 +100,13 @@ export function CommandsSheet({
               </li>
             ))}
           </ul>
+          <div className="mt-3 rounded-[14px] border border-dashed border-[#cfc6ea] p-3 text-[13px] leading-snug text-muted">
+            <span className="font-semibold text-ink">Add a command</span> on the laptop, in the project folder:
+            <code className="mt-1.5 block overflow-x-auto whitespace-nowrap rounded-lg bg-white/80 px-2 py-1.5 font-mono text-[12.5px] text-ink">
+              tb save build "npm run build"
+            </code>
+            It shows up here straight away. Commands can only be added on the laptop, so nobody can run anything new from a phone.
+          </div>
           {offline ? (
             <p className="mt-2 text-[13px] text-muted">Not connected to your laptop right now. This reconnects by itself.</p>
           ) : (

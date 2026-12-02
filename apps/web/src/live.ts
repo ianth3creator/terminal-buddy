@@ -153,6 +153,9 @@ export function useAgentRun(link: Link) {
           setState((s) => ({ ...s, end: result }));
           break;
         }
+        case "commands":
+          setState((s) => ({ ...s, commands: msg.commands }));
+          break;
         case "notice":
           setStarting(false);
           setState((s) => ({ ...s, notice: msg.text }));

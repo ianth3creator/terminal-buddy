@@ -55,6 +55,8 @@ export type ServerMessage =
   | { type: "output"; runId: string; data: string }
   | { type: "progress"; runId: string; value: number | null }
   | ({ type: "run-end"; runId: string } & RunResult)
+  /** The laptop's saved commands changed (e.g. `tb save` while tb is running). */
+  | { type: "commands"; commands: SavedCommand[] }
   | { type: "notice"; text: string };
 
 export type PushSubscriptionJSON = { endpoint: string; keys: { p256dh: string; auth: string } };
