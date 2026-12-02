@@ -141,6 +141,10 @@ A small glass window that floats above your other windows and shows whatever `tb
 
 ## Troubleshooting
 
+**`tb` is not recognized.** It isn't installed globally yet: run `npm install -g terminal-buddy-cli`, then open a **new** terminal window. Still missing? Check that npm's global folder (`npm config get prefix`) is on your PATH. Or skip installing and use `npx terminal-buddy-cli` instead of `tb`.
+
+**Windows PowerShell says "running scripts is disabled on this system".** Allow scripts you installed yourself, once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. Or run `tb.cmd` instead of `tb`, or use Command Prompt.
+
 **The phone says "laptop offline".** `tb` isn't running on the laptop. Start `tb` (or `tb run "…"`) and the phone reconnects by itself.
 
 **Nothing in the ☰ menu.** No commands are saved in the folder where `tb` is running. Run `tb save build "npm run build"` there.
