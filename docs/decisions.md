@@ -2,10 +2,6 @@
 
 Short, dated entries. SCOPE.md §10 holds the original scoping decisions; new ones go here.
 
-## Setup checklist
-- [x] Impeccable
-- [x] Taste skill (`design-taste-frontend`)
-- [ ] Figma MCP (by hand, see SCOPE.md §7)
 
 ## Log
 - 22 Nov 2026 — Look: light pastel soft 3D + glass.

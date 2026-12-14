@@ -107,7 +107,7 @@ Flow: laptop agent ⇄ relay ⇄ phone PWA. The relay never sees plain text (key
 - CSS `backdrop-filter` for everyday glass panels (cheap, fast on phones).
 - Performance rule: 3D only where it earns it (hero, status orb, widget). The terminal view stays light.
 
-## 7. References and tools (from the videos you sent)
+## 7. References
 
 ### Component libraries and backgrounds
 | Name | What it gives us | Link | Notes |
@@ -121,18 +121,7 @@ Flow: laptop agent ⇄ relay ⇄ phone PWA. The relay never sees plain text (key
 | React Three Fiber + Drei | 3D in React, glass material | https://docs.pmnd.rs/react-three-fiber | Core of the soft 3D look |
 | Spline | Visual 3D design tool | https://spline.design | For soft 3D shapes |
 
-| Skill | What it does | Install |
-|---|---|---|
-| Emil Kowalski's skills | Animation and UI-polish judgement (`emil-design-eng`, `animate`, `review-animations`…) | `npx skills add emilkowalski/skills` |
-| Impeccable | Design vocabulary + commands (`/impeccable shape`, `/polish`, `/audit`), flags "AI slop" patterns | `npx skills add pbakaus/impeccable` |
-| Taste Skill | Art direction distilled from 247 curated sites, checks its own output in a browser | `npx skills add https://github.com/Leonxlnx/taste-skill --skill "design-taste-frontend"` |
 
-### MCP servers (Video 2)
-| MCP | Why | Install |
-|---|---|---|
-
-### Workflow (Video 3)
-- **Notifications:** Telegram alerts are a nice future connector for Terminal Buddy itself.
 
 
 ## 8. Phases

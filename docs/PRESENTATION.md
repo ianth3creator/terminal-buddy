@@ -308,8 +308,6 @@ Practical: Tauri needed several GB of compilers downloaded over a phone hotspot.
 **How did you handle Windows?**
 Prebuilt node-pty (no build tools), ConPTY's dropped carriage returns, the platform shell for commands, folders with spaces, closing windows cleanly (SIGHUP), and busy ports. It was developed and tested on Windows 11.
 
-**How was AI used in building it?**
-
 ---
 
 ## 13. Quick facts

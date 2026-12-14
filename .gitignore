@@ -16,3 +16,4 @@ coverage/
 apps/agent/pkg/
 *.tgz
 apps/desktop/pkg/
+
